@@ -30,6 +30,10 @@ class _CategoryCardState extends State<CategoryCard> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
 
+    final cardColor = isDark ? const Color(0xFF1C1C1E) : const Color(0xFFFFFFFF);
+    final borderColor = isDark ? const Color(0xFF38383A) : const Color(0xFFC6C6C8);
+    final appleBlue = isDark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF);
+
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
@@ -42,46 +46,30 @@ class _CategoryCardState extends State<CategoryCard> {
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
           transform: Matrix4.diagonal3Values(
-            _isPressed ? 0.95 : (_isHovered ? 1.02 : 1.0),
-            _isPressed ? 0.95 : (_isHovered ? 1.02 : 1.0),
+            _isPressed ? 0.97 : (_isHovered ? 1.02 : 1.0),
+            _isPressed ? 0.97 : (_isHovered ? 1.02 : 1.0),
             1.0,
           ),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            color: isDark
-                ? colorScheme.surface.withValues(alpha: 0.6)
-                : colorScheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            color: cardColor,
             border: Border.all(
-              color: isDark
-                  ? (_isHovered
-                      ? colorScheme.primary.withValues(alpha: 0.4)
-                      : colorScheme.outline.withValues(alpha: 0.15))
-                  : (_isHovered
-                      ? colorScheme.primary.withValues(alpha: 0.3)
-                      : colorScheme.outlineVariant),
+              color: _isHovered ? appleBlue.withValues(alpha: 0.5) : borderColor.withValues(alpha: 0.5),
+              width: 0.5,
             ),
             boxShadow: [
-              if (isDark)
-                BoxShadow(
-                  color: colorScheme.primary
-                      .withValues(alpha: _isHovered ? 0.15 : 0.05),
-                  blurRadius: _isHovered ? 24 : 12,
-                  offset: const Offset(0, 4),
-                )
-              else
-                BoxShadow(
-                  color: colorScheme.primary
-                      .withValues(alpha: _isHovered ? 0.1 : 0.04),
-                  blurRadius: _isHovered ? 16 : 8,
-                  offset: const Offset(0, 4),
-                ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.04),
+                blurRadius: _isHovered ? 16 : 8,
+                offset: const Offset(0, 4),
+              ),
             ],
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final compact = constraints.maxHeight < 150;
-              final padding = compact ? 12.0 : 18.0;
-              final iconSize = compact ? 42.0 : 52.0;
+              final padding = compact ? 12.0 : 16.0;
+              final iconSize = compact ? 36.0 : 44.0;
 
               return Padding(
                 padding: EdgeInsets.all(padding),
@@ -89,77 +77,51 @@ class _CategoryCardState extends State<CategoryCard> {
                   mainAxisSize: MainAxisSize.max,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Icon with gradient background
                     Container(
                       width: iconSize,
                       height: iconSize,
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: isDark
-                              ? [colorScheme.primary, colorScheme.tertiary]
-                              : [
-                                  colorScheme.primary,
-                                  colorScheme.primary.withValues(alpha: 0.7)
-                                ],
-                        ),
-                        borderRadius: BorderRadius.circular(iconSize * 0.3),
-                        boxShadow: [
-                          BoxShadow(
-                            color: colorScheme.primary
-                                .withValues(alpha: isDark ? 0.35 : 0.25),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                        color: appleBlue.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         widget.category.icon,
-                        color: Colors.white,
-                        size: iconSize * 0.48,
+                        color: appleBlue,
+                        size: iconSize * 0.5,
                       ),
                     ),
                     SizedBox(height: compact ? 10 : 14),
-                    // Title
                     Expanded(
                       child: ReadableText(
                         text: AppLocale.t(widget.category.titleKey),
                         textAlign: TextAlign.center,
                         maxLines: 2,
-                        style: GoogleFonts.inter(
-                          fontWeight: FontWeight.w600,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.w700,
                           fontSize: compact ? 13 : 14,
-                          letterSpacing: -0.2,
+                          letterSpacing: -0.3,
+                          color: colorScheme.onSurface,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    // Count badge
+                    const SizedBox(height: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? colorScheme.primary.withValues(alpha: 0.1)
-                            : colorScheme.primaryContainer
-                                .withValues(alpha: 0.5),
-                        borderRadius: BorderRadius.circular(10),
+                        color: appleBlue.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(6),
                       ),
                       child: ReadableText(
                         text: '${widget.count} ${AppLocale.t('formulas')}',
                         maxLines: 1,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.inter(
-                          fontSize: compact ? 11 : 12,
-                          color: isDark
-                              ? colorScheme.primary
-                              : colorScheme.primary,
-                          fontWeight: FontWeight.w500,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: compact ? 9 : 10,
+                          color: appleBlue,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
-                    // Example content
                   ],
                 ),
               );

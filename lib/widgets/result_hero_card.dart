@@ -63,9 +63,9 @@ class ResultHeroCard extends StatelessWidget {
                   offset: const Offset(0, 8),
                 ),
               ]
-            : AppTheme.premiumShadowLight(tint: resultColor),
+            : AppTheme.appleShadow,
       ),
-      padding: const EdgeInsets.all(AppTheme.space5),
+      padding: const EdgeInsets.all(AppTheme.space4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -76,9 +76,9 @@ class ResultHeroCard extends StatelessWidget {
               if (title != null)
                 Text(
                   title!,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     color: colorScheme.onSurfaceVariant,
                     letterSpacing: 0.5,
                   ),
@@ -101,9 +101,9 @@ class ResultHeroCard extends StatelessWidget {
                   ),
                   child: Text(
                     statusLabel!,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.plusJakartaSans(
                       fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       color: resultColor,
                     ),
                   ),
@@ -118,8 +118,8 @@ class ResultHeroCard extends StatelessWidget {
             children: [
               if (isDark)
                 ShaderMask(
-                  shaderCallback: (bounds) => LinearGradient(
-                    colors: [colorScheme.primary, const Color(0xFF818CF8)],
+                  shaderCallback: (bounds) => const LinearGradient(
+                    colors: [Color(0xFF0A84FF), Color(0xFF64D2FF)],
                   ).createShader(bounds),
                   child: Text(
                     value ?? '0',
@@ -129,7 +129,7 @@ class ResultHeroCard extends StatelessWidget {
               else
                 ShaderMask(
                   shaderCallback: (bounds) => const LinearGradient(
-                    colors: [Color(0xFF0052FF), Color(0xFF38B2AC)],
+                    colors: [Color(0xFF007AFF), Color(0xFF00C7BE)],
                   ).createShader(bounds),
                   child: Text(
                     value ?? '0',
@@ -139,9 +139,9 @@ class ResultHeroCard extends StatelessWidget {
               const SizedBox(width: AppTheme.space2),
               Text(
                 unit,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 16,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -185,9 +185,9 @@ class ResultHeroCard extends StatelessWidget {
                     size: 18, color: colorScheme.primary),
                 label: Text(
                   'Raporu İndir',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     color: colorScheme.primary,
                   ),
                 ),
@@ -243,9 +243,9 @@ class _SecondaryMetricChip extends StatelessWidget {
         children: [
           Text(
             label,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 10,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w600,
               color: colorScheme.onSurfaceVariant,
               letterSpacing: 0.3,
             ),
@@ -258,7 +258,7 @@ class _SecondaryMetricChip extends StatelessWidget {
                 value,
                 style: GoogleFonts.jetBrainsMono(
                   fontSize: 14,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   color: colorScheme.onSurface,
                 ),
               ),
@@ -266,7 +266,7 @@ class _SecondaryMetricChip extends StatelessWidget {
                 const SizedBox(width: 4),
                 Text(
                   unit!,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 11,
                     color: colorScheme.onSurfaceVariant,
                   ),

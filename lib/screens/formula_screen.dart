@@ -13,6 +13,19 @@ typedef DetailLevelBuilder = Widget Function(
   ValueChanged<DetailLevel> onLevelChanged,
 );
 
+/// Interface for calculator tabs that can be controlled by the FormulaScreenTemplate.
+abstract class ICalculatorTab {
+  void calculate();
+  void clear();
+  void exportPdf();
+}
+
+/// Notification used by tabs to register themselves with the parent FormulaScreen.
+class TabRegistrationNotification extends Notification {
+  final ICalculatorTab tab;
+  TabRegistrationNotification(this.tab);
+}
+
 class FormulaScreen extends StatefulWidget {
   final String formulaId;
   final String titleKey;
@@ -47,6 +60,7 @@ class FormulaScreen extends StatefulWidget {
 
 class _FormulaScreenState extends State<FormulaScreen> {
   final FormulaStorage _storage = FormulaStorage();
+  ICalculatorTab? _registeredTab;
   DetailLevel _detailLevel = DetailLevel.simple;
   bool _levelLoaded = false;
 
@@ -75,6 +89,18 @@ class _FormulaScreenState extends State<FormulaScreen> {
     DetailLevelService.setLevel(widget.formulaId, level);
   }
 
+  void _triggerCalculate() {
+    _registeredTab?.calculate();
+  }
+
+  void _triggerClear() {
+    _registeredTab?.clear();
+  }
+
+  void _triggerExport() {
+    _registeredTab?.exportPdf();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_levelLoaded && widget.hasEngineerMode) {
@@ -94,6 +120,15 @@ class _FormulaScreenState extends State<FormulaScreen> {
       content = widget.child!;
     }
 
+    // Wrap the content with a NotificationListener to catch tab registration
+    final wrappedContent = NotificationListener<TabRegistrationNotification>(
+      onNotification: (notification) {
+        _registeredTab = notification.tab;
+        return true; // Stop bubbling
+      },
+      child: content,
+    );
+
     return FormulaScreenTemplate(
       title: AppLocale.t(widget.titleKey),
       formulaId: widget.formulaId,
@@ -101,10 +136,10 @@ class _FormulaScreenState extends State<FormulaScreen> {
       currentLevel: _detailLevel,
       onLevelChanged: _onDetailLevelChanged,
       enableScroll: widget.enableScroll,
-      // Removed headerActions to avoid duplication with template's built-in actions
-      // We pass null for calculation/clear because the child widget handles them currently.
-      // We will integrate them later by updating the child widgets to expose callbacks.
-      child: content,
+      onCalculate: _triggerCalculate,
+      onClear: _triggerClear,
+      onExport: _triggerExport,
+      child: wrappedContent,
     );
   }
-} // End of FormulaScreen
+}

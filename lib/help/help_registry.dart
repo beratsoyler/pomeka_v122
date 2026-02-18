@@ -27,6 +27,9 @@ class HelpRegistry {
     'c_kollektor': _cCollectorArticle,
     'kanal_basinc': _channelPressureArticle,
     'wc_fan': _wcFanArticle,
+    'davlumbaz': _davlumbazArticle,
+    'duct_section': _ductSectionArticle,
+    'heat_recovery': _heatRecoveryArticle,
   };
 
   static HelpArticle? getArticle(String id) => _articles[id];

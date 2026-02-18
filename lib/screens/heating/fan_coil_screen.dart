@@ -192,7 +192,7 @@ class _FanCoilHesabiScreenState extends State<FanCoilHesabiScreen> {
                     Expanded(
                       child: FocusLabelTextField(
                         controller: _tIcOrtamController,
-                        labelText: 'Oda Sıcaklığı', // TODO: Localize
+                        labelText: AppLocale.t('fan_coil_room_temp'),
                         suffixText: '°C',
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
@@ -202,7 +202,7 @@ class _FanCoilHesabiScreenState extends State<FanCoilHesabiScreen> {
                     Expanded(
                       child: FocusLabelTextField(
                         controller: _tUflemeController,
-                        labelText: 'Üfleme Sıcaklığı', // TODO: Localize
+                        labelText: AppLocale.t('fan_coil_blowing_temp'),
                         suffixText: '°C',
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),

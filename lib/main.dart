@@ -14,6 +14,8 @@ void main() {
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
     statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: Color(0xFF000000),
+    systemNavigationBarIconBrightness: Brightness.light,
   ));
   runApp(const PomekaApp());
 }
@@ -49,9 +51,9 @@ class _PomekaAppState extends State<PomekaApp> {
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         home: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 1200),
-          switchInCurve: Curves.easeInOut,
-          switchOutCurve: Curves.easeInOut,
+          duration: const Duration(milliseconds: 1000),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
           transitionBuilder: (Widget child, Animation<double> animation) {
             return FadeTransition(opacity: animation, child: child);
           },
@@ -100,45 +102,45 @@ class _SplashScreenState extends State<SplashScreen>
 
     _mainController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2800),
+      duration: const Duration(milliseconds: 2500),
     );
 
     _pulseController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 2000),
     )..repeat(reverse: true);
 
-    _scaleAnimation = Tween<double>(begin: 0.7, end: 1.0).animate(
+    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
       CurvedAnimation(
         parent: _mainController,
-        curve: const Interval(0.0, 0.6, curve: Curves.easeOutBack),
+        curve: const Interval(0.0, 0.7, curve: Curves.easeOutCubic),
       ),
     );
 
     _opacityAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _mainController,
-        curve: const Interval(0.0, 0.4, curve: Curves.easeIn),
+        curve: const Interval(0.0, 0.5, curve: Curves.easeIn),
       ),
     );
 
     _glowAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _mainController,
-        curve: const Interval(0.2, 0.7, curve: Curves.easeOut),
+        curve: const Interval(0.3, 0.8, curve: Curves.easeOut),
       ),
     );
 
     _textOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _mainController,
-        curve: const Interval(0.4, 0.8, curve: Curves.easeIn),
+        curve: const Interval(0.5, 0.9, curve: Curves.easeIn),
       ),
     );
 
     _mainController.forward();
 
-    Future.delayed(const Duration(seconds: 3), () {
+    Future.delayed(const Duration(milliseconds: 3000), () {
       if (mounted) widget.onCompleted();
     });
   }
@@ -153,16 +155,16 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0E1A),
+      backgroundColor: const Color(0xFF000000),
       body: Stack(
         children: [
-          // Animated gradient background orbs
+          // Apple Intelligence Style Background Orbs
           AnimatedBuilder(
             animation: _pulseController,
             builder: (context, _) {
               return CustomPaint(
                 size: MediaQuery.of(context).size,
-                painter: _GradientOrbPainter(
+                painter: _AppleOrbPainter(
                   progress: _pulseController.value,
                   mainProgress: _mainController.value,
                 ),
@@ -181,68 +183,55 @@ class _SplashScreenState extends State<SplashScreen>
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // Logo with glow
+                        // Logo with refined Apple glow
                         Container(
-                          padding: const EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(32),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF22D3EE).withValues(
-                                    alpha: 0.3 * _glowAnimation.value),
-                                blurRadius: 60,
-                                spreadRadius: 20,
-                              ),
-                              BoxShadow(
-                                color: const Color(0xFF818CF8).withValues(
-                                    alpha: 0.15 * _glowAnimation.value),
+                                color: const Color(0xFF0A84FF).withValues(
+                                    alpha: 0.2 * _glowAnimation.value),
                                 blurRadius: 80,
-                                spreadRadius: 30,
+                                spreadRadius: 10,
                               ),
                             ],
                           ),
                           child: Image.asset(
                             'assets/pomeka-png-1757403926.png',
-                            width: 160,
+                            width: 120,
                             color: Colors.white,
                             colorBlendMode: BlendMode.srcIn,
                           ),
                         ),
-                        const SizedBox(height: 40),
+                        const SizedBox(height: 60),
 
-                        // Progress indicator
+                        // Minimal Apple Style Loader
                         Opacity(
                           opacity: _glowAnimation.value,
                           child: SizedBox(
-                            width: 44,
-                            height: 44,
+                            width: 24,
+                            height: 24,
                             child: CircularProgressIndicator(
                               value: _mainController.value,
-                              strokeWidth: 2.5,
-                              backgroundColor:
-                                  Colors.white.withValues(alpha: 0.08),
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Color.lerp(
-                                  const Color(0xFF22D3EE),
-                                  const Color(0xFF818CF8),
-                                  _mainController.value,
-                                )!,
-                              ),
+                              strokeWidth: 1.5,
+                              backgroundColor: Colors.white.withValues(alpha: 0.1),
+                              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF0A84FF)),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 40),
 
-                        // Subtitle text
+                        // Subtitle text (Apple typography)
                         Opacity(
                           opacity: _textOpacity.value,
                           child: Text(
                             "MÜHENDİSLİK ÇÖZÜMLERİ",
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              letterSpacing: 4,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 10,
+                              letterSpacing: 5,
                               fontWeight: FontWeight.w600,
-                              color: const Color(0xFF94A3B8),
+                              color: const Color(0xFF8E8E93),
                             ),
                           ),
                         ),
@@ -259,12 +248,12 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-/// Paints premium gradient orbs as background decoration
-class _GradientOrbPainter extends CustomPainter {
+/// Paints Apple-style background decoration
+class _AppleOrbPainter extends CustomPainter {
   final double progress;
   final double mainProgress;
 
-  _GradientOrbPainter({
+  _AppleOrbPainter({
     required this.progress,
     required this.mainProgress,
   });
@@ -273,75 +262,55 @@ class _GradientOrbPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (mainProgress < 0.1) return;
 
-    final opacity = (mainProgress * 0.6).clamp(0.0, 0.6);
+    final opacity = (mainProgress * 0.3).clamp(0.0, 0.3);
 
-    // Cyan orb — top right
+    // Subtle blue glow — top
     final paint1 = Paint()
       ..shader = RadialGradient(
         colors: [
-          const Color(0xFF22D3EE).withValues(alpha: opacity * 0.25),
-          const Color(0xFF22D3EE).withValues(alpha: 0),
+          const Color(0xFF0A84FF).withValues(alpha: opacity * 0.15),
+          const Color(0xFF0A84FF).withValues(alpha: 0),
         ],
       ).createShader(
         Rect.fromCircle(
           center: Offset(
-            size.width * 0.8,
-            size.height * 0.2 + sin(progress * pi * 2) * 15,
+            size.width * 0.5,
+            size.height * 0.2 + sin(progress * pi) * 30,
           ),
-          radius: 200,
+          radius: 300,
         ),
       );
     canvas.drawCircle(
-      Offset(size.width * 0.8, size.height * 0.2 + sin(progress * pi * 2) * 15),
-      200,
+      Offset(size.width * 0.5, size.height * 0.2 + sin(progress * pi) * 30),
+      300,
       paint1,
     );
 
-    // Purple orb — bottom left
+    // Subtle blue glow — bottom
     final paint2 = Paint()
       ..shader = RadialGradient(
         colors: [
-          const Color(0xFF818CF8).withValues(alpha: opacity * 0.2),
-          const Color(0xFF818CF8).withValues(alpha: 0),
+          const Color(0xFF0A84FF).withValues(alpha: opacity * 0.1),
+          const Color(0xFF0A84FF).withValues(alpha: 0),
         ],
       ).createShader(
         Rect.fromCircle(
           center: Offset(
-            size.width * 0.2,
-            size.height * 0.75 + cos(progress * pi * 2) * 15,
+            size.width * 0.5,
+            size.height * 0.8 + cos(progress * pi) * 30,
           ),
-          radius: 180,
+          radius: 250,
         ),
       );
     canvas.drawCircle(
-      Offset(
-          size.width * 0.2, size.height * 0.75 + cos(progress * pi * 2) * 15),
-      180,
+      Offset(size.width * 0.5, size.height * 0.8 + cos(progress * pi) * 30),
+      250,
       paint2,
-    );
-
-    // Amber subtle orb — center
-    final paint3 = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          const Color(0xFFF59E0B).withValues(alpha: opacity * 0.08),
-          const Color(0xFFF59E0B).withValues(alpha: 0),
-        ],
-      ).createShader(
-        Rect.fromCircle(
-          center: Offset(size.width * 0.5, size.height * 0.5),
-          radius: 150,
-        ),
-      );
-    canvas.drawCircle(
-      Offset(size.width * 0.5, size.height * 0.5),
-      150,
-      paint3,
     );
   }
 
   @override
-  bool shouldRepaint(_GradientOrbPainter oldDelegate) =>
+  bool shouldRepaint(_AppleOrbPainter oldDelegate) =>
       oldDelegate.progress != progress ||
       oldDelegate.mainProgress != mainProgress;
 }

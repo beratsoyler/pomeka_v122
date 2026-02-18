@@ -74,6 +74,8 @@ class AppLocale {
       'fan_coil_unit_loads': 'Seçilen birim yükler',
       'fan_coil_cooling_capacity': 'Soğutma Kapasitesi (kW)',
       'fan_coil_heating_capacity': 'Isıtma Kapasitesi (kW)',
+      'fan_coil_room_temp': 'Oda Sıcaklığı',
+      'fan_coil_blowing_temp': 'Üfleme Sıcaklığı',
       'floor_heating_simple_area': 'Isıtılacak Alan A (m²)',
       'floor_heating_simple_spacing': 'Modülasyon / Boru aralığı s (cm)',
       'floor_heating_simple_max_length':
@@ -634,6 +636,8 @@ class AppLocale {
       'fan_coil_unit_loads': 'Selected unit loads',
       'fan_coil_cooling_capacity': 'Cooling Capacity (kW)',
       'fan_coil_heating_capacity': 'Heating Capacity (kW)',
+      'fan_coil_room_temp': 'Room Temperature',
+      'fan_coil_blowing_temp': 'Blowing Temperature',
       'heat_cap': 'Heating Capacity (kW)',
       'sys_h': 'System Height (m)',
       'building_width': 'Building Width (m)',

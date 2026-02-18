@@ -174,7 +174,7 @@ class _ModulasyonYerdenScreenState extends State<ModulasyonYerdenScreen> {
         child: Column(
           children: [
             DropdownButtonFormField<PipeDiameterType>(
-              value: _pipeType,
+              initialValue: _pipeType,
               decoration: InputDecoration(
                 labelText: 'Boru Çapı',
                 border: OutlineInputBorder(
@@ -254,7 +254,7 @@ class _ModulasyonYerdenScreenState extends State<ModulasyonYerdenScreen> {
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<double>(
-              value: zone['mod'],
+              initialValue: zone['mod'],
               isDense: true,
               decoration: InputDecoration(
                 labelText: 'Modülasyon Aralığı',

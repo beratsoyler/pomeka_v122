@@ -231,7 +231,7 @@ void main() {
     });
 
     test('Hava değişim tablosu - tüm girişler mevcut', () {
-      final table = VentilationCalculator.airChangeRateTable;
+      const table = VentilationCalculator.airChangeRateTable;
       // Tabloda yeterli sayıda giriş var mı?
       expect(table.length, greaterThanOrEqualTo(70));
 

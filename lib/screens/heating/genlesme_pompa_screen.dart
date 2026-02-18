@@ -5,17 +5,19 @@ import '../../services/calculation_history_service.dart';
 import '../../services/heating_calculator.dart';
 import '../../models/calculation_history_record.dart';
 import '../../localization/app_locale.dart';
+import '../../services/pdf_report_service.dart';
 import '../../widgets/focus_label_text_field.dart';
-import '../../widgets/formula_screen_template.dart';
 
-class GenlesmePompaScreen extends StatefulWidget {
-  const GenlesmePompaScreen({super.key});
+import '../formula_screen.dart';
+
+class GenlesmePompaTab extends StatefulWidget {
+  const GenlesmePompaTab({super.key});
 
   @override
-  State<GenlesmePompaScreen> createState() => _GenlesmePompaScreenState();
+  State<GenlesmePompaTab> createState() => _GenlesmePompaTabState();
 }
 
-class _GenlesmePompaScreenState extends State<GenlesmePompaScreen> {
+class _GenlesmePompaTabState extends State<GenlesmePompaTab> implements ICalculatorTab {
   final _qCtrl = TextEditingController();
   final _enCtrl = TextEditingController(text: '28');
   final _boyCtrl = TextEditingController(text: '40');
@@ -24,7 +26,16 @@ class _GenlesmePompaScreenState extends State<GenlesmePompaScreen> {
   HeatingType _selectedType = HeatingType.yerdenIsitma;
   ExpansionPumpResult? _result;
 
-  void _calculate() async {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) TabRegistrationNotification(this).dispatch(context);
+    });
+  }
+
+  @override
+  void calculate() {
     final q = double.tryParse(_qCtrl.text.replaceAll(',', '.'));
     final en = double.tryParse(_enCtrl.text.replaceAll(',', '.'));
     final boy = double.tryParse(_boyCtrl.text.replaceAll(',', '.'));
@@ -49,6 +60,10 @@ class _GenlesmePompaScreenState extends State<GenlesmePompaScreen> {
       _result = result;
     });
 
+    _saveToHistory(q, en, boy, h, result);
+  }
+
+  Future<void> _saveToHistory(double q, double en, double boy, double h, ExpansionPumpResult result) async {
     await CalculationHistoryService.append(CalculationHistoryRecord(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       formulaId: 'genlesme_pompa',
@@ -70,11 +85,35 @@ class _GenlesmePompaScreenState extends State<GenlesmePompaScreen> {
     ));
   }
 
-  void _clear() {
+  @override
+  void clear() {
     setState(() {
       _qCtrl.clear();
       _result = null;
     });
+  }
+
+  @override
+  void exportPdf() {
+    if (_result == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocale.t('transfer_requires_calc'))),
+      );
+      return;
+    }
+    PdfReportService.generateSingleReport(
+      formulaName: AppLocale.t('genlesme_pompa'),
+      inputs: {
+        'Kapasite (kW)': _qCtrl.text,
+        'Tip': _getHeatingTypeName(_selectedType),
+      },
+      outputs: {
+        'Pompa Debisi (m³/h)': _result!.pompaDebisiM3h.toStringAsFixed(2),
+        'Basma Yüksekliği (mSS)': _result!.pompaBasmaYuksekligiMss.toStringAsFixed(2),
+        'Tank Hacmi (lt)': _result!.tankHacmiLt.toStringAsFixed(1),
+      },
+      createdAt: DateTime.now(),
+    );
   }
 
   String _getHeatingTypeName(HeatingType type) {
@@ -92,30 +131,21 @@ class _GenlesmePompaScreenState extends State<GenlesmePompaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return FormulaScreenTemplate(
-      title: AppLocale.t('genlesme_pompa'),
-      formulaId: 'genlesme_pompa',
-      onCalculate: _calculate,
-      onClear: _clear,
-      content: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildInputs(),
-            if (_result != null) ...[
-              const SizedBox(height: 24),
-              Text(
-                AppLocale.t('results'),
-                style: GoogleFonts.inter(
-                    fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              _buildResultCard(),
-            ],
-          ],
-        ),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildInputs(),
+        if (_result != null) ...[
+          const SizedBox(height: 24),
+          Text(
+            AppLocale.t('results'),
+            style: GoogleFonts.plusJakartaSans(
+                fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          _buildResultCard(),
+        ],
+      ],
     );
   }
 
@@ -123,11 +153,11 @@ class _GenlesmePompaScreenState extends State<GenlesmePompaScreen> {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           children: [
             FocusLabelTextField(
@@ -138,7 +168,7 @@ class _GenlesmePompaScreenState extends State<GenlesmePompaScreen> {
               prefixIcon: const Icon(Icons.flash_on),
               suffixText: 'kW',
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             DropdownButtonFormField<HeatingType>(
               value: _selectedType,
               decoration: InputDecoration(
@@ -158,7 +188,7 @@ class _GenlesmePompaScreenState extends State<GenlesmePompaScreen> {
                 if (val != null) setState(() => _selectedType = val);
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             Row(
               children: [
                 Expanded(
@@ -236,18 +266,25 @@ class _GenlesmePompaScreenState extends State<GenlesmePompaScreen> {
     return Card(
       elevation: 0,
       color: color.withValues(alpha: 0.1),
-      margin: const EdgeInsets.only(bottom: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Row(
           children: [
-            Icon(icon, color: color, size: 24),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: color, size: 24),
+            ),
             const SizedBox(width: 16),
             Expanded(
               child: Text(
                 label,
-                style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 15),
               ),
             ),
             Column(
@@ -256,7 +293,7 @@ class _GenlesmePompaScreenState extends State<GenlesmePompaScreen> {
                 Text(
                   value,
                   style: GoogleFonts.jetBrainsMono(
-                    fontSize: 16,
+                    fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: color,
                   ),
@@ -264,14 +301,27 @@ class _GenlesmePompaScreenState extends State<GenlesmePompaScreen> {
                 if (unit.isNotEmpty)
                   Text(
                     unit,
-                    style: GoogleFonts.inter(
-                        fontSize: 10, color: Colors.grey[600]),
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11, fontWeight: FontWeight.w500, color: Colors.grey[600]),
                   ),
               ],
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class GenlesmePompaScreen extends StatelessWidget {
+  const GenlesmePompaScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const FormulaScreen(
+      formulaId: 'genlesme_pompa',
+      titleKey: 'genlesme_pompa',
+      child: GenlesmePompaTab(),
     );
   }
 }

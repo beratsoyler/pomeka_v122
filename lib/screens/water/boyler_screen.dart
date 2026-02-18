@@ -120,7 +120,7 @@ class _BoylerHesabiScreenState extends State<BoylerHesabiScreen> {
                 children: [
                   // Bina Tipi
                   DropdownButtonFormField<BinaTipi>(
-                    value: _binaTipi,
+                    initialValue: _binaTipi,
                     decoration: InputDecoration(
                       labelText: AppLocale.t('building_type'),
                       border: OutlineInputBorder(

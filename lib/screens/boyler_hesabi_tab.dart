@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../localization/app_locale.dart';
 import '../models/boyler_result.dart';
@@ -7,6 +8,7 @@ import '../services/boyler_calculator.dart';
 import '../services/calculation_history_service.dart';
 import '../services/pdf_report_service.dart';
 import '../widgets/focus_label_text_field.dart';
+import 'formula_screen.dart';
 
 class BoylerHesabiTab extends StatefulWidget {
   const BoylerHesabiTab({super.key});
@@ -15,7 +17,7 @@ class BoylerHesabiTab extends StatefulWidget {
   State<BoylerHesabiTab> createState() => _BoylerHesabiTabState();
 }
 
-class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
+class _BoylerHesabiTabState extends State<BoylerHesabiTab> implements ICalculatorTab {
   final _calculator = BoylerCalculator();
 
   // ─── Building type ─────────────────────────────────────────────────
@@ -78,7 +80,8 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
     });
   }
 
-  void _calculate() {
+  @override
+  void calculate() {
     final quantities = <KullanimaYeri, int>{
       KullanimaYeri.ozelLavabo: int.tryParse(_lavaboCtrl.text) ?? 0,
       KullanimaYeri.genelBanyo: int.tryParse(_genelBanyoCtrl.text) ?? 0,
@@ -167,7 +170,8 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
     };
   }
 
-  void _clear() {
+  @override
+  void clear() {
     setState(() {
       _lavaboCtrl.text = '5';
       _genelBanyoCtrl.text = '0';
@@ -185,8 +189,14 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
     });
   }
 
-  Future<void> _createPdf() async {
-    if (_result == null) return;
+  @override
+  Future<void> exportPdf() async {
+    if (_result == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocale.t('transfer_requires_calc'))),
+      );
+      return;
+    }
     await PdfReportService.generateSingleReport(
       formulaName: AppLocale.t('boyler_hesabi'),
       inputs: _buildInputMap(),
@@ -235,24 +245,19 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildInputCard(),
-          const SizedBox(height: 16),
-          _buildParametersCard(),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildInputCard(),
+        const SizedBox(height: 16),
+        _buildParametersCard(),
+        if (_result != null) ...[
           const SizedBox(height: 24),
-          _buildActionButtons(),
-          if (_result != null) ...[
-            const SizedBox(height: 24),
-            _buildResultCard(),
-            const SizedBox(height: 16),
-            _buildWarningsCard(),
-          ],
+          _buildResultCard(),
+          const SizedBox(height: 16),
+          _buildWarningsCard(),
         ],
-      ),
+      ],
     );
   }
 
@@ -260,28 +265,32 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
 
   Widget _buildInputCard() {
     return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1)),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               AppLocale.t('boyler_kullanma_yeri'),
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.bold),
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             // Building type dropdown
             DropdownButtonFormField<BoylerBuildingType>(
               value: _buildingType,
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: AppLocale.t('boyler_bina_turu'),
-                border: const OutlineInputBorder(),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               ),
               items: BoylerBuildingType.values
                   .map((t) => DropdownMenuItem(
@@ -298,7 +307,7 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
                 });
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             // Quantity fields — only show relevant ones
             _buildQtyField(AppLocale.t('boyler_lavabo'), _lavaboCtrl,
                 KullanimaYeri.ozelLavabo),
@@ -372,21 +381,24 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
 
   Widget _buildParametersCard() {
     return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1)),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               AppLocale.t('boyler_parametreler'),
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.bold),
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             // Apartman: Daire Sayısı
             if (_buildingType == BoylerBuildingType.apartman) ...[
               DropdownButtonFormField<int>(
@@ -394,7 +406,8 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: AppLocale.t('boyler_daire_sayisi'),
-                  border: const OutlineInputBorder(),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 ),
                 items: BoylerCalculator.apartmanDaireSayilari
                     .map((v) => DropdownMenuItem(
@@ -416,7 +429,7 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: Colors.amber.withValues(alpha: 0.1),
-                  border: Border.all(color: Colors.amber, width: 1),
+                  border: Border.all(color: Colors.amber.withValues(alpha: 0.3), width: 1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -427,7 +440,7 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
                     Expanded(
                       child: Text(
                         '${AppLocale.t("boyler_es_zaman")}: ${_esZamanFaktor.toStringAsFixed(2)}',
-                        style: const TextStyle(
+                        style: GoogleFonts.plusJakartaSans(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
@@ -445,10 +458,10 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(AppLocale.t('boyler_es_zaman')),
+                    Text(AppLocale.t('boyler_es_zaman'), style: GoogleFonts.plusJakartaSans()),
                     Text(
                       _esZamanFaktor.toString(),
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -459,7 +472,8 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: AppLocale.t('boyler_depolama'),
-                border: const OutlineInputBorder(),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               ),
               items: BoylerCalculator.depolamaOptions
                   .map((v) => DropdownMenuItem(
@@ -479,7 +493,8 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: AppLocale.t('boyler_dt_secim'),
-                border: const OutlineInputBorder(),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               ),
               items: DtSecim.values
                   .map((dt) => DropdownMenuItem(
@@ -508,43 +523,6 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
     );
   }
 
-  // ─── Action Buttons ───────────────────────────────────────────────
-
-  Widget _buildActionButtons() {
-    return Row(
-      children: [
-        Expanded(
-          flex: 2,
-          child: ElevatedButton.icon(
-            onPressed: _calculate,
-            icon: const Icon(Icons.calculate),
-            label: Text(AppLocale.t('calculate')),
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: _clear,
-            icon: const Icon(Icons.clear_all),
-            label: Text(AppLocale.t('clear')),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   // ─── Result Card ──────────────────────────────────────────────────
 
   Widget _buildResultCard() {
@@ -552,25 +530,26 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        border:
-            Border.all(color: Theme.of(context).colorScheme.primary, width: 2),
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3), width: 1),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         children: [
           Text(
             AppLocale.t('results'),
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(fontWeight: FontWeight.bold),
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           _resRow(AppLocale.t('boyler_genel_toplam'),
               '${r.genelToplam.toStringAsFixed(1)} lt/h'),
           _resRow(AppLocale.t('boyler_sicak_su'),
               '${r.sicakSuIhtiyaci.toStringAsFixed(2)} lt/h'),
-          const Divider(),
+          const Divider(height: 24),
           _resRow(AppLocale.t('boyler_isitma_kcal'),
               '${r.isitmaYukuKcal.toStringAsFixed(2)} kcal/h'),
           _resRow(AppLocale.t('boyler_isitma_kw'),
@@ -578,7 +557,7 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
               isMain: true),
           _resRow(AppLocale.t('boyler_serpantin'),
               '${r.serpantinYuzey.toStringAsFixed(3)} m²'),
-          const Divider(),
+          const Divider(height: 24),
           _resRow(AppLocale.t('boyler_depolama_su'),
               '${r.depolamaSuIhtiyaci.toStringAsFixed(3)} lt/h',
               isMain: true),
@@ -586,15 +565,6 @@ class _BoylerHesabiTabState extends State<BoylerHesabiTab> {
               '${r.boylerPompaDebi.toStringAsFixed(5)} m³/h'),
           _resRow(AppLocale.t('boyler_re_sirk_debi'),
               '${r.reSirkulasyonPompaDebi.toStringAsFixed(5)} m³/h'),
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _createPdf,
-              icon: const Icon(Icons.picture_as_pdf),
-              label: Text(AppLocale.t('share_pdf')),
-            ),
-          ),
         ],
       ),
     );

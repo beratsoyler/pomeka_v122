@@ -3,8 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/app_theme.dart';
 
-/// Primary action button (e.g., Calculate)
-/// Gradient background with glow shadow.
+/// Apple-inspired Primary Action Button
+/// Solid color with soft depth and precise typography.
 class PrimaryButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -22,63 +22,59 @@ class PrimaryButton extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
 
-    return SizedBox(
-      height: 54,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: isDark
-                ? [
-                    colorScheme.primary,
-                    colorScheme.primary.withValues(alpha: 0.8)
-                  ]
-                : [const Color(0xFF0052FF), const Color(0xFF2563EB)],
+    return Container(
+      height: 50,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: colorScheme.primary.withValues(alpha: isDark ? 0.3 : 0.2),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          boxShadow: [
-            BoxShadow(
-              color: colorScheme.primary.withValues(alpha: isDark ? 0.3 : 0.25),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
+        ],
+      ),
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: colorScheme.primary,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
         ),
-        child: ElevatedButton(
-          onPressed: onPressed,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            foregroundColor: isDark ? colorScheme.onPrimary : Colors.white,
-            shadowColor: Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 22),
-                const SizedBox(width: AppTheme.space3),
-              ],
-              Text(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 20),
+              const SizedBox(width: 10),
+            ],
+            Flexible(
+              child: Text(
                 text,
-                style: GoogleFonts.inter(
-                  fontSize: 15,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  letterSpacing: 0.3,
+                  letterSpacing: -0.2,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Secondary action button (e.g., Clear, Cancel)
-/// Theme-aware outline style.
+/// Apple-inspired Secondary Action Button
+/// Subtle surface color with minimal border.
 class SecondaryButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -97,39 +93,41 @@ class SecondaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
-    final destructiveColor =
-        isDark ? const Color(0xFFFCA5A5) : const Color(0xFFEF4444);
-    final normalColor = colorScheme.onSurfaceVariant;
+    
+    final destructiveColor = const Color(0xFFFF3B30); // Apple SystemRed
+    final surfaceColor = isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA);
+    final foregroundColor = isDestructive ? destructiveColor : colorScheme.onSurface;
 
     return SizedBox(
-      height: 54,
-      child: OutlinedButton(
+      height: 50,
+      child: TextButton(
         onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: isDestructive ? destructiveColor : normalColor,
-          side: BorderSide(
-            color: isDestructive
-                ? destructiveColor.withValues(alpha: 0.4)
-                : colorScheme.outline.withValues(alpha: 0.5),
-            width: 1.5,
-          ),
+        style: TextButton.styleFrom(
+          backgroundColor: surfaceColor,
+          foregroundColor: foregroundColor,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            borderRadius: BorderRadius.circular(12),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 24),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 20),
-              const SizedBox(width: AppTheme.space2),
+              Icon(icon, size: 18),
+              const SizedBox(width: 8),
             ],
-            Text(
-              text,
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
+            Flexible(
+              child: Text(
+                text,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.1,
+                ),
               ),
             ),
           ],
@@ -139,7 +137,7 @@ class SecondaryButton extends StatelessWidget {
   }
 }
 
-/// A help button that adapts to the current theme
+/// A help button that adapts to the current theme (Apple style chip)
 class HelpActionChip extends StatelessWidget {
   final VoidCallback onPressed;
   final String label;
@@ -157,15 +155,12 @@ class HelpActionChip extends StatelessWidget {
 
     return InkWell(
       onTap: onPressed,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(100),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: colorScheme.primary.withValues(alpha: isDark ? 0.1 : 0.08),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: colorScheme.primary.withValues(alpha: 0.2),
-          ),
+          color: colorScheme.primary.withValues(alpha: isDark ? 0.15 : 0.1),
+          borderRadius: BorderRadius.circular(100),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -175,13 +170,18 @@ class HelpActionChip extends StatelessWidget {
               size: 16,
               color: colorScheme.primary,
             ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: colorScheme.primary,
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.primary,
+                  letterSpacing: -0.2,
+                ),
               ),
             ),
           ],

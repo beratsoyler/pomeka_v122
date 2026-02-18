@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'dart:math' as math;
+
 import '../models/heating/heating_results.dart';
 
 enum HeatingType {
@@ -289,8 +289,9 @@ class HeatingCalculator {
       if (qKW <= (row['kW'] as double)) {
         tankVolume = row[key] as int;
         valve = row['valve'] as String;
-        if (tankVolume == -1) // Not applicable for this range
-          continue;
+        if (tankVolume == -1) {
+          continue; // Not applicable for this range
+        }
         break;
       }
     }

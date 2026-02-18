@@ -344,7 +344,7 @@ class FormulaRegistry {
       tags: const ['floor', 'heating', 'underfloor', 'pipe', 'collector'],
       hasEngineerMode: true,
       builder: (context) => Theme(
-        data: AppTheme.premiumLightTheme,
+        data: AppTheme.lightTheme,
         child: FormulaScreen(
           formulaId: 'practical_floor_heating_simple',
           titleKey: 'practical_floor_heating_simple',

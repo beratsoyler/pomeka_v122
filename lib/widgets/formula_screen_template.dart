@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -7,32 +8,28 @@ import 'help/help_sheet.dart';
 import '../localization/app_locale.dart';
 import '../models/detail_level.dart';
 import '../state/app_state.dart';
-import '../theme/app_theme.dart';
+
 import 'app_buttons.dart';
 import 'package:pomeka_v1/screens/calculators.dart';
 import 'detail_level_switcher.dart';
 
-/// Premium template for formula calculator screens.
-/// Provides consistent header, scrollable content, and sticky footer.
-///
-/// Supports two usage modes:
-/// 1. [child] with [enableScroll] — backward-compatible, no footer buttons
-/// 2. [content] with [onCalculate] and [onClear] — full template with footer
+/// Apple-Inspired Premium Template for formula calculator screens.
+/// Features Glassmorphism (frosted glass) header/footer and professional UI hierarchy.
 class FormulaScreenTemplate extends StatelessWidget {
   final String title;
   final String formulaId;
 
-  /// New API: scrollable content with footer buttons.
   final Widget? content;
   final VoidCallback? onCalculate;
   final VoidCallback? onClear;
+  final VoidCallback? onExport;
 
-  /// Legacy API: raw child, optionally in a scroll view.
   final Widget? child;
   final bool enableScroll;
 
   final String calculateLabel;
   final String clearLabel;
+  final String exportLabel;
   final DetailLevel? currentLevel;
   final ValueChanged<DetailLevel>? onLevelChanged;
   final bool hasEngineerMode;
@@ -45,10 +42,12 @@ class FormulaScreenTemplate extends StatelessWidget {
     this.content,
     this.onCalculate,
     this.onClear,
+    this.onExport,
     this.child,
     this.enableScroll = true,
     this.calculateLabel = 'Hesapla',
     this.clearLabel = 'Temizle',
+    this.exportLabel = 'PDF Raporu',
     this.currentLevel,
     this.onLevelChanged,
     this.hasEngineerMode = false,
@@ -59,135 +58,119 @@ class FormulaScreenTemplate extends StatelessWidget {
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final isFavorite = appState.isFavorite(formulaId);
-
-    // Determine which body mode to use
-    final bodyWidget = content ?? child ?? const SizedBox.shrink();
-    final hasFooter = onCalculate != null && onClear != null;
-    final shouldScroll = content != null || enableScroll;
-
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(context, isFavorite, appState),
-            if (hasEngineerMode &&
-                currentLevel != null &&
-                onLevelChanged != null)
-              DetailLevelSwitcher(
-                level: currentLevel!,
-                onChanged: onLevelChanged!,
-              ),
-            Expanded(
-              child: shouldScroll
-                  ? SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                      child: bodyWidget,
-                    )
-                  : bodyWidget,
-            ),
-            if (hasFooter) _buildStickyFooter(context),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(
-      BuildContext context, bool isFavorite, AppState appState) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-      decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF0A0E1A).withValues(alpha: 0.95)
-            : Theme.of(context).scaffoldBackgroundColor,
-        border: Border(
-          bottom: BorderSide(
-            color: isDark
-                ? colorScheme.outline.withValues(alpha: 0.1)
-                : colorScheme.outlineVariant.withValues(alpha: 0.5),
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          // Back button
-          IconButton(
-            icon: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              size: 20,
-              color: colorScheme.onSurface,
-            ),
-            onPressed: () => Navigator.pop(context),
-            tooltip: AppLocale.t('back'),
-          ),
-          const SizedBox(width: 4),
-          // Title
-          Expanded(
-            child: Text(
-              title,
-              style: GoogleFonts.inter(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.3,
-                color: colorScheme.onSurface,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          // Header actions (e.g., help chip)
-          if (headerActions != null) ...headerActions!,
-          // History Button (Standardized)
-          IconButton(
-            icon: const Icon(Icons.history_rounded),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (c) => const HistoryScreen()),
-            ),
-            tooltip: AppLocale.t('history'),
-          ),
-          // Automatic Help Button
-          Builder(
-            builder: (context) {
-              final article = HelpRegistry.getArticle(formulaId);
-              if (article == null) return const SizedBox.shrink();
-              return IconButton(
-                icon: Icon(
-                  Icons.help_outline_rounded,
-                  color: Theme.of(context).colorScheme.primary,
+    final bodyWidget = content ?? child ?? const SizedBox.shrink();
+    final hasFooter = onCalculate != null || onClear != null || onExport != null;
+
+    return Scaffold(
+      extendBody: true,
+      extendBodyBehindAppBar: true,
+      body: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          // Glass Header (SliverAppBar)
+          _buildSliverHeader(context, isFavorite, appState),
+
+          // Detail Level Switcher
+          if (hasEngineerMode && currentLevel != null && onLevelChanged != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 100), // Account for glass header
+                child: DetailLevelSwitcher(
+                  level: currentLevel!,
+                  onChanged: onLevelChanged!,
                 ),
-                tooltip: 'Yardım',
-                onPressed: () {
-                  showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    backgroundColor: Colors.transparent,
-                    builder: (context) => HelpSheet(article: article),
-                  );
-                },
-              );
-            },
-          ),
-          // Favorite toggle
-          IconButton(
-            onPressed: () => appState.toggleFavorite(formulaId),
-            icon: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              transitionBuilder: (child, animation) =>
-                  ScaleTransition(scale: animation, child: child),
-              child: Icon(
-                isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
-                key: ValueKey(isFavorite),
-                color: isFavorite ? Colors.amber : colorScheme.onSurfaceVariant,
-                size: 24,
               ),
             ),
-            tooltip: AppLocale.t('favorite_formulas'),
+
+          // Main Content
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              20, 
+              (hasEngineerMode) ? 16 : 110, // Adjust top padding based on switcher presence
+              20, 
+              hasFooter ? 120 : 40 // Extra bottom padding for sticky footer
+            ),
+            sliver: SliverToBoxAdapter(
+              child: bodyWidget,
+            ),
           ),
         ],
+      ),
+      bottomNavigationBar: hasFooter ? _buildStickyFooter(context) : null,
+    );
+  }
+
+  Widget _buildSliverHeader(BuildContext context, bool isFavorite, AppState appState) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final bgColor = isDark 
+        ? const Color(0xFF000000).withValues(alpha: 0.7) 
+        : const Color(0xFFF2F2F7).withValues(alpha: 0.8);
+
+    return SliverAppBar(
+      pinned: true,
+      floating: true,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+        onPressed: () => Navigator.pop(context),
+      ),
+      title: Text(
+        title,
+        style: GoogleFonts.plusJakartaSans(
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.4,
+          color: colorScheme.onSurface,
+        ),
+      ),
+      centerTitle: true,
+      actions: [
+        // Help Action
+        Builder(builder: (context) {
+          final article = HelpRegistry.getArticle(formulaId);
+          if (article == null) return const SizedBox.shrink();
+          return IconButton(
+            icon: const Icon(Icons.help_outline_rounded, size: 22),
+            onPressed: () => showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (context) => HelpSheet(article: article),
+            ),
+          );
+        }),
+        // Favorite Toggle
+        IconButton(
+          onPressed: () => appState.toggleFavorite(formulaId),
+          icon: Icon(
+            isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+            color: isFavorite ? Colors.amber : colorScheme.onSurface.withValues(alpha: 0.5),
+            size: 22,
+          ),
+        ),
+        const SizedBox(width: 8),
+      ],
+      flexibleSpace: ClipRRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+          child: Container(
+            decoration: BoxDecoration(
+              color: bgColor,
+              border: Border(
+                bottom: BorderSide(
+                  color: colorScheme.outline.withValues(alpha: 0.2),
+                  width: 0.5,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -196,46 +179,74 @@ class FormulaScreenTemplate extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-      decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF0A0E1A).withValues(alpha: 0.95)
-            : Theme.of(context).scaffoldBackgroundColor,
-        border: Border(
-          top: BorderSide(
-            color: isDark
-                ? colorScheme.outline.withValues(alpha: 0.1)
-                : colorScheme.outlineVariant.withValues(alpha: 0.5),
+    final bgColor = isDark 
+        ? const Color(0xFF1C1C1E).withValues(alpha: 0.8) 
+        : const Color(0xFFFFFFFF).withValues(alpha: 0.8);
+
+    return ClipRRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+        child: Container(
+          padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(context).padding.bottom + 16),
+          decoration: BoxDecoration(
+            color: bgColor,
+            border: Border(
+              top: BorderSide(
+                color: colorScheme.outline.withValues(alpha: 0.3),
+                width: 0.5,
+              ),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  if (onCalculate != null)
+                    Expanded(
+                      flex: 2,
+                      child: PrimaryButton(
+                        text: calculateLabel,
+                        icon: Icons.play_arrow_rounded,
+                        onPressed: onCalculate!,
+                      ),
+                    ),
+                  if (onCalculate != null && onClear != null)
+                    const SizedBox(width: 12),
+                  if (onClear != null)
+                    Expanded(
+                      child: SecondaryButton(
+                        text: clearLabel,
+                        icon: Icons.refresh_rounded,
+                        onPressed: onClear!,
+                      ),
+                    ),
+                ],
+              ),
+              if (onExport != null) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton.icon(
+                    onPressed: onExport,
+                    icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
+                    label: Text(
+                      exportLabel,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: colorScheme.primary,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 2,
-            child: PrimaryButton(
-              text: calculateLabel,
-              icon: Icons.play_arrow_rounded,
-              onPressed: onCalculate!,
-            ),
-          ),
-          const SizedBox(width: AppTheme.space3),
-          Expanded(
-            child: SecondaryButton(
-              text: clearLabel,
-              icon: Icons.refresh_rounded,
-              onPressed: onClear!,
-            ),
-          ),
-        ],
       ),
     );
   }

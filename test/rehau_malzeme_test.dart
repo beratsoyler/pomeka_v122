@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pomeka_v1/services/heating_calculator.dart';
-import 'package:pomeka_v1/models/heating/heating_results.dart';
 
 void main() {
   group('Rehau Material List Calculation', () {

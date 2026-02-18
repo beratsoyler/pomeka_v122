@@ -130,7 +130,7 @@ class _BacaCapiScreenState extends State<BacaCapiScreen> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<ChimneyFuelType>(
-              value: _fuelType,
+              initialValue: _fuelType,
               decoration: InputDecoration(
                 labelText: 'Yakıt Türü',
                 border: OutlineInputBorder(

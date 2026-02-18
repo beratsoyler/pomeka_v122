@@ -169,7 +169,7 @@ class _BoruCapiScreenState extends State<BoruCapiScreen> {
                     value: _collectorResult!.debiM3H.toStringAsFixed(2),
                     unit: 'm³/h',
                   ),
-                  ResultMetric(
+                  const ResultMetric(
                     label: 'Kızgınlığı', // Placeholder or use localized
                     value: '0.7', // vKol from logic
                     unit: 'm/s',

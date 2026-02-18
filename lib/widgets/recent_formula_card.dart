@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../localization/app_locale.dart';
 import '../models/formula_meta.dart';
 
-/// Compact formula card for recent formulas section
+/// Compact formula card for recent formulas section with Apple aesthetic
 class RecentFormulaCard extends StatefulWidget {
   final FormulaMeta formula;
   final bool isFavorite;
@@ -46,13 +46,13 @@ class _RecentFormulaCardState extends State<RecentFormulaCard> {
     final description = _getDescription();
     final inputOutput = _getInputOutput();
 
+    final appleBlue = isDark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF);
+    final cardColor = isDark ? const Color(0xFF1C1C1E) : const Color(0xFFFFFFFF);
+    final borderColor = isDark ? const Color(0xFF38383A) : const Color(0xFFC6C6C8);
+
     final iconWidget = widget.formula.assetPath != null
-        ? Image.asset(widget.formula.assetPath!, width: 18, height: 18)
-        : Icon(
-            widget.formula.icon ?? Icons.calculate,
-            color: Colors.white,
-            size: 16,
-          );
+        ? Image.asset(widget.formula.assetPath!, width: 16, height: 16)
+        : Icon(widget.formula.icon ?? Icons.calculate, color: appleBlue, size: 14);
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -63,35 +63,25 @@ class _RecentFormulaCardState extends State<RecentFormulaCard> {
         onTapCancel: () => setState(() => _isPressed = false),
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
+          duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
           transform: Matrix4.diagonal3Values(
-            _isPressed ? 0.97 : (_isHovered ? 1.01 : 1.0),
-            _isPressed ? 0.97 : (_isHovered ? 1.01 : 1.0),
+            _isPressed ? 0.98 : (_isHovered ? 1.01 : 1.0),
+            _isPressed ? 0.98 : (_isHovered ? 1.01 : 1.0),
             1.0,
           ),
           decoration: BoxDecoration(
-            color: isDark
-                ? colorScheme.surface.withValues(alpha: 0.6)
-                : colorScheme.surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
+            color: cardColor,
             border: Border.all(
-              color: isDark
-                  ? (_isHovered
-                      ? colorScheme.primary.withValues(alpha: 0.3)
-                      : colorScheme.outline.withValues(alpha: 0.15))
-                  : (_isHovered
-                      ? colorScheme.primary.withValues(alpha: 0.3)
-                      : colorScheme.outlineVariant),
+              color: _isHovered ? appleBlue.withValues(alpha: 0.5) : borderColor.withValues(alpha: 0.5),
+              width: 0.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: isDark
-                    ? colorScheme.primary
-                        .withValues(alpha: _isHovered ? 0.1 : 0.03)
-                    : Colors.black.withValues(alpha: _isHovered ? 0.06 : 0.03),
+                color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.04),
                 blurRadius: _isHovered ? 12 : 6,
-                offset: const Offset(0, 2),
+                offset: const Offset(0, 3),
               ),
             ],
           ),
@@ -101,58 +91,41 @@ class _RecentFormulaCardState extends State<RecentFormulaCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Top row: Icon + Title + Favorite
                 Row(
                   children: [
-                    // Icon
                     Container(
-                      width: 34,
-                      height: 34,
+                      width: 32,
+                      height: 32,
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: isDark
-                              ? [colorScheme.primary, colorScheme.tertiary]
-                              : [
-                                  colorScheme.primary,
-                                  colorScheme.primary.withValues(alpha: 0.8)
-                                ],
-                        ),
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: [
-                          BoxShadow(
-                            color: colorScheme.primary.withValues(alpha: 0.25),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                        color: appleBlue.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Center(child: iconWidget),
                     ),
                     const SizedBox(width: 10),
-                    // Title + Description
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             AppLocale.t(widget.formula.titleKey),
-                            style: GoogleFonts.inter(
-                              fontWeight: FontWeight.w600,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontWeight: FontWeight.w700,
                               fontSize: 13,
                               color: colorScheme.onSurface,
+                              letterSpacing: -0.3,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           if (description.isNotEmpty) ...[
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 1),
                             Text(
                               description,
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.plusJakartaSans(
                                 fontSize: 11,
-                                color: colorScheme.onSurfaceVariant,
+                                color: colorScheme.onSurface.withValues(alpha: 0.5),
+                                fontWeight: FontWeight.w400,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -161,46 +134,36 @@ class _RecentFormulaCardState extends State<RecentFormulaCard> {
                         ],
                       ),
                     ),
-                    // Favorite button
                     if (widget.onToggleFavorite != null)
                       SizedBox(
-                        width: 40,
-                        height: 40,
+                        width: 32,
+                        height: 32,
                         child: IconButton(
                           onPressed: widget.onToggleFavorite,
+                          padding: EdgeInsets.zero,
                           icon: Icon(
-                            widget.isFavorite
-                                ? Icons.star_rounded
-                                : Icons.star_outline_rounded,
-                            color: widget.isFavorite
-                                ? Colors.amber
-                                : colorScheme.onSurfaceVariant,
-                            size: 20,
+                            widget.isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+                            color: widget.isFavorite ? Colors.amber : colorScheme.onSurface.withValues(alpha: 0.3),
+                            size: 18,
                           ),
-                          tooltip: AppLocale.t('favorite_formulas'),
                         ),
                       ),
                   ],
                 ),
-                // Input/Output summary
                 if (inputOutput.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? colorScheme.primary.withValues(alpha: 0.08)
-                          : colorScheme.primaryContainer.withValues(alpha: 0.4),
+                      color: appleBlue.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       inputOutput,
-                      style: GoogleFonts.inter(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        color: colorScheme.primary,
-                        letterSpacing: 0.2,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        color: appleBlue,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

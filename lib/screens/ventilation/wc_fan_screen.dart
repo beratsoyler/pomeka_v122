@@ -4,13 +4,12 @@ import '../../services/calculation_history_service.dart';
 import '../../models/calculation_history_record.dart';
 import '../../widgets/formula_screen_template.dart';
 import '../../models/heating/heating_results.dart';
-import '../../localization/app_locale.dart';
 
 class WcFanBasincKaybiScreen extends StatefulWidget {
-  const WcFanBasincKaybiScreen({Key? key}) : super(key: key);
+  const WcFanBasincKaybiScreen({super.key});
 
   @override
-  _WcFanBasincKaybiScreenState createState() => _WcFanBasincKaybiScreenState();
+  State<WcFanBasincKaybiScreen> createState() => _WcFanBasincKaybiScreenState();
 }
 
 class _WcFanBasincKaybiScreenState extends State<WcFanBasincKaybiScreen> {

@@ -4,17 +4,16 @@ import '../../services/calculation_history_service.dart';
 import '../../models/calculation_history_record.dart';
 import '../../widgets/formula_screen_template.dart';
 import '../../models/heating/heating_results.dart';
-import '../../localization/app_locale.dart';
 
 class KanalBasincKaybiScreen extends StatefulWidget {
-  const KanalBasincKaybiScreen({Key? key}) : super(key: key);
+  const KanalBasincKaybiScreen({super.key});
 
   @override
-  _KanalBasincKaybiScreenState createState() => _KanalBasincKaybiScreenState();
+  State<KanalBasincKaybiScreen> createState() => _KanalBasincKaybiScreenState();
 }
 
 class _KanalBasincKaybiScreenState extends State<KanalBasincKaybiScreen> {
-  List<Map<String, dynamic>> _segments = [];
+  final List<Map<String, dynamic>> _segments = [];
 
   // Controllers
   final _widthController = TextEditingController(text: '500');
@@ -260,7 +259,7 @@ class _KanalBasincKaybiScreenState extends State<KanalBasincKaybiScreen> {
                 child: Text(
                     '${i + 1}. Parça: Hız=${r.vD.toStringAsFixed(2)} m/s, Kayıp=${r.dpTot.toStringAsFixed(1)} Pa'),
               );
-            }).toList(),
+            }),
           ],
         ),
       ),

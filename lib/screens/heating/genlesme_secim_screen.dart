@@ -126,7 +126,7 @@ class _GenlesmeSecimScreenState extends State<GenlesmeSecimScreen> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<ExpansionHeightRange>(
-              value: _heightRange,
+              initialValue: _heightRange,
               decoration: InputDecoration(
                 labelText: 'Statik Yükseklik Aralığı',
                 border: OutlineInputBorder(

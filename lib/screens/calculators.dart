@@ -24,6 +24,7 @@ import '../widgets/warning_banner.dart';
 import '../widgets/readable_text.dart';
 import '../widgets/tappable_label.dart';
 import '../widgets/advanced_section.dart';
+import 'formula_screen.dart';
 // ---------------------------------------------------------------------------
 // 1. CHART WIDGETS
 // ---------------------------------------------------------------------------
@@ -420,8 +421,8 @@ class UnitConverterTab extends StatefulWidget {
   State<UnitConverterTab> createState() => _UnitConverterTabState();
 }
 
-class _UnitConverterTabState extends State<UnitConverterTab> {
-  final TextEditingController _inputCtrl = TextEditingController();
+class _UnitConverterTabState extends State<UnitConverterTab> implements ICalculatorTab {
+  final TextEditingController _inputCtrl = TextEditingController(text: '1.0');
   String _selectedCategory = 'cat_press';
   String _fromUnit = 'Bar';
   String _toUnit = 'mSS';
@@ -429,50 +430,95 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
 
   final Map<String, Map<String, double>> _units = {
     'cat_press': {
-      'Bar': 1.0,
-      'mSS': 0.0980665,
-      'Psi': 0.0689476,
-      'Pa': 0.00001,
-      'Atm': 1.01325,
+      'Pa': 1,
+      'kPa': 1000,
+      'MPa': 1000000,
+      'Bar': 100000,
+      'mbar': 100,
+      'atm': 101325,
+      'mmHg': 133.322,
+      'PSI': 6894.757,
+      'mSS': 9806.65,
     },
-    'cat_flow': {'m³/h': 1.0, 'lt/s': 3.6, 'lt/dk': 0.06, 'gpm': 0.22712},
+    'cat_flow': {
+      'm³/s': 1,
+      'm³/h': 0.000277778,
+      'L/s': 0.001,
+      'L/min': 0.000016667,
+      'GPM': 0.00006309,
+    },
     'cat_power': {
-      'kW': 1.0,
-      'HP': 0.7457,
-      'kcal/h': 0.001162,
-      'btu/h': 0.000293,
+      'W': 1,
+      'kW': 1000,
+      'kcal/h': 1.163,
+      'Btu/h': 0.293,
+      'HP': 745.7,
     },
     'cat_len': {
-      'm': 1.0,
-      'cm': 0.01,
       'mm': 0.001,
+      'cm': 0.01,
+      'm': 1,
+      'km': 1000,
       'inch': 0.0254,
-      'ft': 0.3048,
+      'feet': 0.3048,
     },
-    'cat_vol': {'Litre': 1.0, 'm³': 1000.0, 'Galon': 3.78541},
+    'cat_vol': {
+      'mL': 0.001,
+      'L': 1,
+      'm³': 1000,
+      'gal': 3.785,
+    },
   };
 
   @override
   void initState() {
     super.initState();
-    _resetUnits();
-  }
-
-  void _resetUnits() {
-    final catKey = _selectedCategory;
-    final keys = _units[catKey]!.keys.toList();
-    setState(() {
-      _fromUnit = keys[0];
-      _toUnit = keys.length > 1 ? keys[1] : keys[0];
-      _calculate();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) TabRegistrationNotification(this).dispatch(context);
     });
   }
 
-  void _calculate() {
+  void _resetUnits(String category) {
+    setState(() {
+      _selectedCategory = category;
+      _fromUnit = _units[category]!.keys.first;
+      _toUnit = _units[category]!.keys.last;
+      calculate();
+    });
+  }
+
+  @override
+  void calculate() {
     double val = double.tryParse(_inputCtrl.text) ?? 0.0;
+    if (_units[_selectedCategory]![_fromUnit] == null ||
+        _units[_selectedCategory]![_toUnit] == null) return;
+
     double baseVal = val * _units[_selectedCategory]![_fromUnit]!;
     double res = baseVal / _units[_selectedCategory]![_toUnit]!;
     setState(() => _result = res);
+  }
+
+  @override
+  void clear() {
+    setState(() {
+      _inputCtrl.clear();
+      _result = 0.0;
+    });
+  }
+
+  @override
+  void exportPdf() {
+    PdfReportService.generateSingleReport(
+      formulaName: AppLocale.t('converter'),
+      inputs: {
+        AppLocale.t('val_input'): '${_inputCtrl.text} $_fromUnit',
+        AppLocale.t('categories'): AppLocale.t(_selectedCategory),
+      },
+      outputs: {
+        AppLocale.t('val_result'): '${_result.toStringAsFixed(4)} $_toUnit',
+      },
+      createdAt: DateTime.now(),
+    );
   }
 
   @override
@@ -487,169 +533,151 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
     final currentUnitKeys = _units[_selectedCategory]!.keys.toList();
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final resultColor =
-        isDark ? Colors.cyanAccent : Theme.of(context).primaryColor;
-    final iconColor = isDark ? Colors.white : Theme.of(context).primaryColor;
-    final borderColor = isDark
-        ? Colors.white24
-        : Theme.of(context).primaryColor.withValues(alpha: 0.2);
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final colorScheme = Theme.of(context).colorScheme;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: borderColor),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: _selectedCategory,
-                isExpanded: true,
-                dropdownColor: isDark ? const Color(0xFF252628) : Colors.white,
-                icon: Icon(Icons.unfold_more, color: iconColor, size: 28),
-                onChanged: (val) {
-                  if (val != null) {
-                    setState(() => _selectedCategory = val);
-                    _resetUnits();
-                  }
-                },
-                items: catKeys
-                    .map(
-                      (e) => DropdownMenuItem(
-                        value: e,
-                        child: Text(
-                          AppLocale.t(e),
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: textColor,
-                          ),
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          decoration: BoxDecoration(
+            color: colorScheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: colorScheme.outline.withValues(alpha: 0.1)),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: _selectedCategory,
+              isExpanded: true,
+              dropdownColor: colorScheme.surface,
+              icon: Icon(Icons.unfold_more, color: colorScheme.primary, size: 24),
+              onChanged: (val) {
+                if (val != null) _resetUnits(val);
+              },
+              items: catKeys
+                  .map(
+                    (e) => DropdownMenuItem(
+                      value: e,
+                      child: Text(
+                        AppLocale.t(e),
+                        style: GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
                         ),
                       ),
                     )
-                    .toList(),
-              ),
+                  )
+                  .toList(),
             ),
           ),
-          const SizedBox(height: 30),
-          Card(
-            elevation: 4,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: FocusLabelTextField(
-                          controller: _inputCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          onChanged: (_) => _calculate(),
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          labelText: AppLocale.t('val_input'),
+        ),
+        const SizedBox(height: 24),
+        Card(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: colorScheme.outline.withValues(alpha: 0.1)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: FocusLabelTextField(
+                        controller: _inputCtrl,
+                        labelText: AppLocale.t('val_input'),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        onChanged: (_) => calculate(),
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        flex: 1,
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _fromUnit,
-                          decoration: const InputDecoration(
-                            border: InputBorder.none,
-                          ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: _fromUnit,
                           isExpanded: true,
-                          onChanged: (val) {
-                            setState(() => _fromUnit = val!);
-                            _calculate();
+                          dropdownColor: colorScheme.surface,
+                          onChanged: (v) {
+                            if (v != null) {
+                              setState(() => _fromUnit = v);
+                              calculate();
+                            }
                           },
                           items: currentUnitKeys
-                              .map(
-                                (e) => DropdownMenuItem(
-                                  value: e,
-                                  child: Text(
-                                    AppLocale.t(e),
-                                    style: const TextStyle(fontSize: 14),
-                                  ),
-                                ),
-                              )
+                              .map((u) => DropdownMenuItem(
+                                    value: u,
+                                    child: Text(
+                                      u,
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ))
                               .toList(),
                         ),
                       ),
-                    ],
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Icon(Icons.arrow_downward, color: Colors.grey),
-                  ),
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Theme.of(
-                              context,
-                            ).primaryColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            _result == 0 ? "0" : _result.toStringAsFixed(4),
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: resultColor,
-                            ),
-                          ),
+                    ),
+                  ],
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Icon(Icons.swap_vert_rounded, color: Colors.grey),
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: SelectableText(
+                        _result.toStringAsFixed(4),
+                        style: GoogleFonts.jetBrainsMono(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: colorScheme.primary,
                         ),
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        flex: 1,
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _toUnit,
-                          decoration: const InputDecoration(
-                            border: InputBorder.none,
-                          ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: _toUnit,
                           isExpanded: true,
-                          onChanged: (val) {
-                            setState(() => _toUnit = val!);
-                            _calculate();
+                          dropdownColor: colorScheme.surface,
+                          onChanged: (v) {
+                            if (v != null) {
+                              setState(() => _toUnit = v);
+                              calculate();
+                            }
                           },
                           items: currentUnitKeys
-                              .map(
-                                (e) => DropdownMenuItem(
-                                  value: e,
-                                  child: Text(
-                                    AppLocale.t(e),
-                                    style: const TextStyle(fontSize: 14),
-                                  ),
-                                ),
-                              )
+                              .map((u) => DropdownMenuItem(
+                                    value: u,
+                                    child: Text(
+                                      u,
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ))
                               .toList(),
                         ),
                       ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -667,7 +695,7 @@ class PipeDiameterTab extends StatefulWidget {
   State<PipeDiameterTab> createState() => _PipeDiameterTabState();
 }
 
-class _PipeDiameterTabState extends State<PipeDiameterTab> {
+class _PipeDiameterTabState extends State<PipeDiameterTab> implements ICalculatorTab {
   static const double _kwToKcalH = 860;
   static const double _m3ToL = 1000;
   static const double _hourToSecond = 3600;
@@ -694,6 +722,51 @@ class _PipeDiameterTabState extends State<PipeDiameterTab> {
 
   double? _waterVolumeM3;
   double? _waterVolumeL;
+
+  @override
+  void calculate() => _calculate();
+
+  @override
+  void clear() => _clear();
+
+  @override
+  void exportPdf() {
+    if (_diameterMm == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocale.t('transfer_requires_calc'))),
+      );
+      return;
+    }
+    PdfReportService.generateSingleReport(
+      formulaName: AppLocale.t('pipe_diameter'),
+      inputs: {
+        AppLocale.t('pipe_diameter_mode'): _modeLabel(_mode),
+        AppLocale.t('delta_t'): '${_deltaTCtrl.text} °C',
+        AppLocale.t('pipe_velocity'): '${_velocityCtrl.text} m/s',
+        if (_mode == PipeDiameterMode.capacity)
+          AppLocale.t(
+            'pipe_capacity',
+          ): '${_capacityCtrl.text} ${_capacityUnitLabel(_capacityUnit)}',
+        if (_mode == PipeDiameterMode.flow)
+          AppLocale.t('pipe_flow'):
+              '${_flowCtrl.text} ${_flowUnitLabel(_flowUnit)}',
+        if (_mode == PipeDiameterMode.diameter)
+          AppLocale.t('pipe_diameter_input'):
+              '${_diameterCtrl.text} mm',
+      },
+      outputs: {
+        AppLocale.t('pipe_result_diameter'):
+            '${_diameterMm!.toStringAsFixed(1)} mm',
+        AppLocale.t('pipe_result_flow_m3h'):
+            '${_flowM3h!.toStringAsFixed(2)} m³/h',
+        AppLocale.t('pipe_result_flow_lh'):
+            '${_flowLh!.toStringAsFixed(0)} L/h',
+        AppLocale.t('pipe_result_capacity_kw'):
+            '${_capacityKw!.toStringAsFixed(2)} kW',
+      },
+      createdAt: DateTime.now(),
+    );
+  }
 
   @override
   void initState() {
@@ -1123,39 +1196,6 @@ class _PipeDiameterTabState extends State<PipeDiameterTab> {
                   ),
                   const SizedBox(height: 16),
                   _buildModeFields(),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: _clear,
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(double.infinity, 52),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: ReadableText(text: AppLocale.t('clean')),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: ElevatedButton(
-                          onPressed: _calculate,
-                          style: ElevatedButton.styleFrom(
-                            minimumSize: const Size(double.infinity, 52),
-                            backgroundColor: const Color(0xFF0052FF),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: ReadableText(text: AppLocale.t('calculate')),
-                        ),
-                      ),
-                    ],
-                  ),
                 ],
               ),
             ),
@@ -1381,11 +1421,40 @@ class HydroforTab extends StatefulWidget {
   State<HydroforTab> createState() => _HydroforTabState();
 }
 
-class _HydroforTabState extends State<HydroforTab> {
+class _HydroforTabState extends State<HydroforTab> implements ICalculatorTab {
   final _dCtrl = TextEditingController();
   final _kCtrl = TextEditingController();
   String? _qR, _hR, _type;
   bool _load = false;
+
+  @override
+  void calculate() => _calc();
+
+  @override
+  void clear() => _clear();
+
+  @override
+  void exportPdf() {
+    if (_qR == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocale.t('transfer_requires_calc'))),
+      );
+      return;
+    }
+    PdfReportService.generateSingleReport(
+      formulaName: AppLocale.t('hydrofor'),
+      inputs: {
+        AppLocale.t('units'): _dCtrl.text,
+        AppLocale.t('b_type'): AppLocale.t(_type ?? 't_konut'),
+        AppLocale.t('floors'): _kCtrl.text,
+      },
+      outputs: {
+        AppLocale.t('res_flow'): _qR ?? '-',
+        AppLocale.t('res_press'): _hR ?? '-',
+      },
+      createdAt: DateTime.now(),
+    );
+  }
 
   @override
   void initState() {
@@ -1571,38 +1640,6 @@ class _HydroforTabState extends State<HydroforTab> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 32),
-                  ElevatedButton(
-                    onPressed: _calc,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0052FF),
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(double.infinity, 60),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: ReadableText(
-                      text: AppLocale.t('calculate'),
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  OutlinedButton(
-                    onPressed: _clear,
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Colors.red),
-                      foregroundColor: Colors.red,
-                      minimumSize: const Size(double.infinity, 60),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: ReadableText(
-                      text: AppLocale.t('clean'),
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -1668,32 +1705,6 @@ class _HydroforTabState extends State<HydroforTab> {
                   q: qVal,
                   hm: hVal,
                   isDark: Theme.of(context).brightness == Brightness.dark,
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    icon: const Icon(Icons.picture_as_pdf),
-                    label: ReadableText(text: AppLocale.t('share_pdf')),
-                    onPressed: () => PdfReportService.generateSingleReport(
-                      formulaName: AppLocale.t('hydrofor'),
-                      inputs: {
-                        AppLocale.t('units'): _dCtrl.text,
-                        AppLocale.t('b_type'): AppLocale.t(_type ?? 't_konut'),
-                        AppLocale.t('floors'): _kCtrl.text,
-                      },
-                      outputs: {
-                        AppLocale.t('res_flow'): _qR ?? '-',
-                        AppLocale.t('res_press'): _hR ?? '-',
-                      },
-                    ),
-                  ),
                 ),
               ],
             ),
@@ -1765,7 +1776,7 @@ class BoilerInstallationTab extends StatefulWidget {
   State<BoilerInstallationTab> createState() => _BoilerInstallationTabState();
 }
 
-class _BoilerInstallationTabState extends State<BoilerInstallationTab> {
+class _BoilerInstallationTabState extends State<BoilerInstallationTab> implements ICalculatorTab {
   final List<_BoilerZoneController> _zones = [];
   BoilerInstallationResult? _result;
 
@@ -1805,7 +1816,8 @@ class _BoilerInstallationTabState extends State<BoilerInstallationTab> {
     super.dispose();
   }
 
-  void _calculate() {
+  @override
+  void calculate() {
     final inputs = <BoilerZoneInput>[];
     for (final zone in _zones) {
       final load = _parseDouble(zone.loadController.text);
@@ -1835,12 +1847,35 @@ class _BoilerInstallationTabState extends State<BoilerInstallationTab> {
     });
   }
 
-  void _clear() {
+  @override
+  void clear() {
     for (final zone in _zones) {
       zone.loadController.clear();
       zone.deltaController.text = zone.defaultDeltaT.toString();
     }
     setState(() => _result = null);
+  }
+
+  @override
+  void exportPdf() {
+    if (_result == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocale.t('transfer_requires_calc'))),
+      );
+      return;
+    }
+    PdfReportService.generateSingleReport(
+      formulaName: AppLocale.t('boiler'),
+      inputs: {
+        for (final zone in _zones)
+          AppLocale.t(zone.labelKey): '${zone.loadController.text} kcal/h',
+      },
+      outputs: {
+        AppLocale.t('total_heat_load'): '${_result!.totalLoadKcalPerHour.toStringAsFixed(0)} kcal/h',
+        AppLocale.t('boiler_capacity_kw'): '${_result!.boilerCapacityKw} kW',
+      },
+      createdAt: DateTime.now(),
+    );
   }
 
   double _parseDouble(String value, {double fallback = 0}) {
@@ -1858,65 +1893,36 @@ class _BoilerInstallationTabState extends State<BoilerInstallationTab> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  for (final zone in _zones) ...[
-                    _BoilerZoneInputRow(zone: zone),
-                    const SizedBox(height: 14),
-                  ],
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: _clear,
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(double.infinity, 52),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: ReadableText(text: AppLocale.t('clean')),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: ElevatedButton(
-                          onPressed: _calculate,
-                          style: ElevatedButton.styleFrom(
-                            minimumSize: const Size(double.infinity, 52),
-                            backgroundColor: const Color(0xFF0052FF),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: ReadableText(text: AppLocale.t('calculate')),
-                        ),
-                      ),
-                    ],
-                  ),
+    return Column(
+      children: [
+        Card(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                for (final zone in _zones) ...[
+                  _BoilerZoneInputRow(zone: zone),
+                  const SizedBox(height: 14),
                 ],
-              ),
+              ],
             ),
           ),
-          if (_result != null) ...[
-            const SizedBox(height: 20),
-            _BoilerResultCard(result: _result!),
-          ],
+        ),
+        if (_result != null) ...[
+          const SizedBox(height: 20),
+          _BoilerResultCard(result: _result!),
         ],
-      ),
+      ],
     );
   }
 }
+
+
 
 class _BoilerZoneDefinition {
   final String labelKey;
@@ -2077,7 +2083,7 @@ class _BoilerResultRow extends StatelessWidget {
   }
 }
 
-class _BoilerTabState extends State<BoilerTab> {
+class _BoilerTabState extends State<BoilerTab> implements ICalculatorTab {
   final _hCtrl = TextEditingController();
   final _pCtrl = TextEditingController(text: '3');
   double? _c;
@@ -2086,16 +2092,49 @@ class _BoilerTabState extends State<BoilerTab> {
   double? _numericRes;
   bool _isError = false;
 
-  void _clear() {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) TabRegistrationNotification(this).dispatch(context);
+    });
+  }
+
+  @override
+  void clear() {
     setState(() {
       _hCtrl.clear();
-      _pCtrl.clear();
+      _pCtrl.text = '3';
       _c = null;
       _res = null;
       _numericRes = null;
       _load = false;
       _isError = false;
     });
+  }
+
+  @override
+  void calculate() => _calc();
+
+  @override
+  void exportPdf() {
+    if (_numericRes == null || _isError) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocale.t('transfer_requires_calc'))),
+      );
+      return;
+    }
+    PdfReportService.generateSingleReport(
+      formulaName: AppLocale.t('boiler'),
+      inputs: {
+        AppLocale.t('units'): _hCtrl.text,
+        AppLocale.t('people'): _pCtrl.text,
+        AppLocale.t('coil'):
+            _c == 1.0 ? AppLocale.t('double') : AppLocale.t('single'),
+      },
+      outputs: {AppLocale.t('res_vol'): _res ?? '-'},
+      createdAt: DateTime.now(),
+    );
   }
 
   void _calc() async {
@@ -2204,7 +2243,7 @@ class _BoilerTabState extends State<BoilerTab> {
                   ),
                   const SizedBox(height: 16),
                   OutlinedButton(
-                    onPressed: _clear,
+                    onPressed: clear,
                     style: OutlinedButton.styleFrom(
                       side: const BorderSide(color: Colors.red),
                       foregroundColor: Colors.red,
@@ -2702,12 +2741,20 @@ class FanCoilTab extends StatefulWidget {
   State<FanCoilTab> createState() => _FanCoilTabState();
 }
 
-class _FanCoilTabState extends State<FanCoilTab> {
-  final TextEditingController _areaCtrl = TextEditingController();
+class _FanCoilTabState extends State<FanCoilTab> implements ICalculatorTab {
+  final TextEditingController _areaCtrl = TextEditingController(text: '20');
   FanCoilPipeType _pipeType = FanCoilPipeType.twoPipe;
   FanCoilUsageType _usageType = FanCoilUsageType.office;
   FanCoilCalculationMode _calcMode = FanCoilCalculationMode.cooling;
   FanCoilResult? _result;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) TabRegistrationNotification(this).dispatch(context);
+    });
+  }
 
   @override
   void dispose() {
@@ -2715,14 +2762,82 @@ class _FanCoilTabState extends State<FanCoilTab> {
     super.dispose();
   }
 
-  void _clear() {
+  @override
+  void calculate() {
+    final area = _parseDouble(_areaCtrl.text);
+    if (area.isNaN) {
+      _showError(AppLocale.t('err_invalid_number'));
+      return;
+    }
+    if (area <= 0) {
+      _showError(AppLocale.t('err_area_positive'));
+      return;
+    }
+
+    final result = FanCoilCalculator.compute(
+      areaM2: area,
+      usageType: _usageType,
+    );
+
+    setState(() => _result = result);
+
+    final createdAt = DateTime.now();
+    final outputs = <String, dynamic>{};
+    for (final row in _resultRows(result)) {
+      outputs[row.label] = row.value;
+    }
+    outputs[AppLocale.t('fan_coil_unit_loads')] =
+        'qc=${result.qc.toStringAsFixed(0)} W/m², qh=${result.qh.toStringAsFixed(0)} W/m²';
+    CalculationHistoryService.append(
+      CalculationHistoryRecord(
+        id: createdAt.microsecondsSinceEpoch.toString(),
+        formulaId: 'fan_coil',
+        formulaName: AppLocale.t('fan_coil'),
+        createdAt: createdAt,
+        inputs: {
+          AppLocale.t('fan_coil_pipe_type'): _pipeTypeLabel(_pipeType),
+          AppLocale.t('fan_coil_area'): '${area.toStringAsFixed(2)} m²',
+          AppLocale.t('fan_coil_usage_type'): _usageTypeLabel(_usageType),
+          AppLocale.t('fan_coil_calc_type'): _calcModeLabel(_calcMode),
+        },
+        outputs: outputs,
+      ),
+    );
+  }
+
+  @override
+  void clear() {
     setState(() {
-      _areaCtrl.clear();
+      _areaCtrl.text = '20';
       _pipeType = FanCoilPipeType.twoPipe;
       _usageType = FanCoilUsageType.office;
       _calcMode = FanCoilCalculationMode.cooling;
       _result = null;
     });
+  }
+
+  @override
+  void exportPdf() {
+    if (_result == null) {
+      _showError(AppLocale.t('transfer_requires_calc'));
+      return;
+    }
+    final area = _parseDouble(_areaCtrl.text);
+    PdfReportService.generateSingleReport(
+      formulaName: AppLocale.t('fan_coil'),
+      inputs: {
+        AppLocale.t('fan_coil_pipe_type'): _pipeTypeLabel(_pipeType),
+        AppLocale.t('fan_coil_area'): '${area.toStringAsFixed(2)} m²',
+        AppLocale.t('fan_coil_usage_type'): _usageTypeLabel(_usageType),
+        AppLocale.t('fan_coil_calc_type'): _calcModeLabel(_calcMode),
+      },
+      outputs: {
+        for (final row in _resultRows(_result!)) row.label: row.value,
+        AppLocale.t('fan_coil_unit_loads'):
+            'qc=${_result!.qc.toStringAsFixed(0)} W/m², qh=${_result!.qh.toStringAsFixed(0)} W/m²',
+      },
+      createdAt: DateTime.now(),
+    );
   }
 
   double _parseDouble(String value) {
@@ -2868,12 +2983,9 @@ class _FanCoilTabState extends State<FanCoilTab> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Card(
+    return Column(
+      children: [
+        Card(
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(
@@ -2960,81 +3072,64 @@ class _FanCoilTabState extends State<FanCoilTab> {
                           .toList(),
                     ),
                     const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: _clear,
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(double.infinity, 52),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: ReadableText(text: AppLocale.t('clean')),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          flex: 2,
-                          child: ElevatedButton(
-                            onPressed: _calculate,
-                            style: ElevatedButton.styleFrom(
-                              minimumSize: const Size(double.infinity, 52),
-                              backgroundColor: const Color(0xFF0052FF),
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: ReadableText(text: AppLocale.t('calculate')),
-                          ),
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),
             ),
             if (result != null) ...[
-              const SizedBox(height: 20),
-              _ResultCard(rows: _resultRows(result)),
-              const SizedBox(height: 12),
-              ReadableText(
-                text:
-                    '${AppLocale.t('fan_coil_unit_loads')}: qc=${result.qc.toStringAsFixed(0)} W/m², qh=${result.qh.toStringAsFixed(0)} W/m²',
-                style: const TextStyle(color: Colors.grey),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.picture_as_pdf),
-                label: ReadableText(text: AppLocale.t('share_pdf')),
-                onPressed: () {
-                  final outputs = <String, dynamic>{};
-                  for (final row in _resultRows(result)) {
-                    outputs[row.label] = row.value;
-                  }
-                  outputs[AppLocale.t('fan_coil_unit_loads')] =
-                      'qc=${result.qc.toStringAsFixed(0)} W/m², qh=${result.qh.toStringAsFixed(0)} W/m²';
-                  PdfReportService.generateSingleReport(
-                    formulaName: AppLocale.t('fan_coil'),
-                    inputs: {
-                      AppLocale.t('fan_coil_pipe_type'): _pipeTypeLabel(
-                        _pipeType,
-                      ),
-                      AppLocale.t('fan_coil_area'): '${_areaCtrl.text} m²',
-                      AppLocale.t('fan_coil_usage_type'): _usageTypeLabel(
-                        _usageType,
-                      ),
-                      AppLocale.t('fan_coil_calc_type'): _calcModeLabel(
-                        _calcMode,
-                      ),
-                    },
-                    outputs: outputs,
-                  );
-                },
-              ),
+              const SizedBox(height: 24),
+              _buildResultsCard(result),
             ],
+          ],
+        );
+  }
+
+  Widget _buildResultsCard(FanCoilResult res) {
+    final rows = _resultRows(res);
+    return Card(
+      elevation: 0,
+      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            Text(
+              AppLocale.t('results'),
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ...rows.map((row) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        row.label,
+                        style: GoogleFonts.plusJakartaSans(
+                          color: Colors.grey[600],
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      Text(
+                        row.value,
+                        style: GoogleFonts.jetBrainsMono(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                )),
           ],
         ),
       ),
